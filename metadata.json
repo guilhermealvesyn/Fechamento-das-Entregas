@@ -1,0 +1,8 @@
+{
+  "name": "Fechamento de Caixa das Entregas",
+  "description": "Sistema de Fechamento de Caixa das Entregas para conferência de entregas, recebimentos, movimentações e relatórios.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

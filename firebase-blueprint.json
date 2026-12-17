@@ -1,0 +1,666 @@
+{
+  "entities": {
+    "CashRegister": {
+      "title": "CashRegister",
+      "description": "Representa um caixa aberto ou fechado para controle financeiro do expediente.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "responsibleName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "initialBalance": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "closed"]
+        },
+        "openedAtFormatted": {
+          "type": "string",
+          "maxLength": 25
+        },
+        "openedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "closedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "responsibleName",
+        "initialBalance",
+        "notes",
+        "status",
+        "openedAtFormatted",
+        "openedAt",
+        "updatedAt"
+      ]
+    },
+    "RegisterLock": {
+      "title": "RegisterLock",
+      "description": "Bloqueio único por operador garantindo apenas um caixa aberto por vez.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activeCashRegisterId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "activeCashRegisterId", "updatedAt"]
+    },
+    "Brand": {
+      "title": "Brand",
+      "description": "Marca ou categoria cadastrada para organização de produtos.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Produto permanente do catálogo de vendas.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "brandId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "price": {
+          "type": "number"
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "brandId",
+        "brandName",
+        "price",
+        "code",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentMethod": {
+      "title": "PaymentMethod",
+      "description": "Forma de pagamento suportada no PDV.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "enum": [
+            "Dinheiro",
+            "Pix",
+            "Débito",
+            "Crédito",
+            "Cheque",
+            "Faturado",
+            "Vale",
+            "Bonificação"
+          ],
+          "maxLength": 40
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30,
+          "pattern": "^[a-z_]+$"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "code", "sortOrder", "active", "createdAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Registro imutável de venda vinculada a um caixa aberto.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cashRegisterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cashRegisterResponsible": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "paymentMethodId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "paymentMethodName": {
+          "type": "string",
+          "enum": [
+            "Dinheiro",
+            "Pix",
+            "Débito",
+            "Crédito",
+            "Cheque",
+            "Faturado",
+            "Vale",
+            "Bonificação"
+          ],
+          "maxLength": 40
+        },
+        "totalItems": {
+          "type": "number"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "saleDateBrasilia": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{2}/[0-9]{2}/[0-9]{4}$"
+        },
+        "saleTimeBrasilia": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^[0-9]{2}:[0-9]{2}:[0-9]{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "cashRegisterId",
+        "cashRegisterResponsible",
+        "paymentMethodId",
+        "paymentMethodName",
+        "totalItems",
+        "totalAmount",
+        "saleDateBrasilia",
+        "saleTimeBrasilia",
+        "createdAt"
+      ]
+    },
+    "SaleItem": {
+      "title": "SaleItem",
+      "description": "Item vendido com cópia imutável das informações do produto no momento da venda.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "saleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "productCode": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "unitPrice": {
+          "type": "number"
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "saleId",
+        "productId",
+        "productName",
+        "brandName",
+        "productCode",
+        "unitPrice",
+        "quantity",
+        "subtotal",
+        "createdAt"
+      ]
+    },
+    "CashMovement": {
+      "title": "CashMovement",
+      "description": "Movimentação manual de entrada ou saída de dinheiro no caixa aberto.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cashRegisterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["entry", "withdrawal"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "dateBrasilia": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{2}/[0-9]{2}/[0-9]{4}$"
+        },
+        "timeBrasilia": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^[0-9]{2}:[0-9]{2}:[0-9]{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "cashRegisterId",
+        "type",
+        "amount",
+        "reason",
+        "dateBrasilia",
+        "timeBrasilia",
+        "createdAt"
+      ]
+    },
+    "CashMovementAudit": {
+      "title": "CashMovementAudit",
+      "description": "Trilha imutável de auditoria para movimentações e eventos do caixa.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cashRegisterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "movementId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "action": {
+          "type": "string",
+          "enum": ["create", "delete", "close_register"]
+        },
+        "movementType": {
+          "type": "string",
+          "enum": ["entry", "withdrawal", "closing"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "performedAtBrasilia": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 25
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "cashRegisterId",
+        "movementId",
+        "action",
+        "movementType",
+        "amount",
+        "reason",
+        "performedAtBrasilia",
+        "createdAt"
+      ]
+    },
+    "CashClosing": {
+      "title": "CashClosing",
+      "description": "Fotografia imutável do fechamento de caixa com todos os totais e conferência.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "cashRegisterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "responsibleName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "openedAtFormatted": {
+          "type": "string",
+          "maxLength": 25
+        },
+        "closingDateBrasilia": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{2}/[0-9]{2}/[0-9]{4}$"
+        },
+        "closingTimeBrasilia": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^[0-9]{2}:[0-9]{2}:[0-9]{2}$"
+        },
+        "initialBalance": { "type": "number" },
+        "cashSalesTotal": { "type": "number" },
+        "pixSalesTotal": { "type": "number" },
+        "debitSalesTotal": { "type": "number" },
+        "creditSalesTotal": { "type": "number" },
+        "checkSalesTotal": { "type": "number" },
+        "billedSalesTotal": { "type": "number" },
+        "voucherSalesCount": { "type": "number" },
+        "voucherSalesTotal": { "type": "number" },
+        "bonusSalesCount": { "type": "number" },
+        "bonusSalesTotal": { "type": "number" },
+        "totalSalesCount": { "type": "number" },
+        "totalSalesRevenue": { "type": "number" },
+        "totalEntries": { "type": "number" },
+        "totalWithdrawals": { "type": "number" },
+        "expectedCashBalance": { "type": "number" },
+        "countedCashBalance": { "type": "number" },
+        "differenceAmount": { "type": "number" },
+        "differenceStatus": {
+          "type": "string",
+          "enum": ["CAIXA CONFERIDO", "SOBRA DE CAIXA", "FALTA DE CAIXA"]
+        },
+        "differenceNotes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "totalFinancialMovements": { "type": "number" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "cashRegisterId",
+        "responsibleName",
+        "openedAtFormatted",
+        "closingDateBrasilia",
+        "closingTimeBrasilia",
+        "initialBalance",
+        "cashSalesTotal",
+        "pixSalesTotal",
+        "debitSalesTotal",
+        "creditSalesTotal",
+        "checkSalesTotal",
+        "billedSalesTotal",
+        "voucherSalesCount",
+        "voucherSalesTotal",
+        "bonusSalesCount",
+        "bonusSalesTotal",
+        "totalSalesCount",
+        "totalSalesRevenue",
+        "totalEntries",
+        "totalWithdrawals",
+        "expectedCashBalance",
+        "countedCashBalance",
+        "differenceAmount",
+        "differenceStatus",
+        "differenceNotes",
+        "totalFinancialMovements",
+        "createdAt"
+      ]
+    },
+    "ClosingProductSummary": {
+      "title": "ClosingProductSummary",
+      "description": "Resumo imutável de saída de produto salvo no fechamento do caixa.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "closingId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "productName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "referenceUnitPrice": {
+          "type": "number"
+        },
+        "totalQuantity": {
+          "type": "number"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "closingId",
+        "productId",
+        "productName",
+        "brandName",
+        "referenceUnitPrice",
+        "totalQuantity",
+        "totalAmount",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/cashRegisters/{cashRegisterId}": {
+      "schema": { "$ref": "#/entities/CashRegister" },
+      "description": "Registros de abertura e fechamento de caixa por operador."
+    },
+    "/registerLocks/{userId}": {
+      "schema": { "$ref": "#/entities/RegisterLock" },
+      "description": "Documento de bloqueio garantindo apenas um caixa aberto por vez."
+    },
+    "/brands/{brandId}": {
+      "schema": { "$ref": "#/entities/Brand" },
+      "description": "Marcas e categorias de produtos."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Catálogo permanente de produtos."
+    },
+    "/paymentMethods/{paymentMethodId}": {
+      "schema": { "$ref": "#/entities/PaymentMethod" },
+      "description": "Formas de pagamento configuradas."
+    },
+    "/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "Vendas finalizadas vinculadas ao caixa aberto."
+    },
+    "/sales/{saleId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/SaleItem" },
+      "description": "Itens individuais de cada venda com snapshot de produto."
+    },
+    "/cashMovements/{movementId}": {
+      "schema": { "$ref": "#/entities/CashMovement" },
+      "description": "Movimentações manuais de entrada e saída do caixa aberto."
+    },
+    "/cashMovementAudits/{auditId}": {
+      "schema": { "$ref": "#/entities/CashMovementAudit" },
+      "description": "Trilha imutável de auditoria para criações, exclusões e fechamento de caixa."
+    },
+    "/cashClosings/{closingId}": {
+      "schema": { "$ref": "#/entities/CashClosing" },
+      "description": "Fechamentos definitivos de caixa com fotografia financeira do dia."
+    },
+    "/cashClosings/{closingId}/productSummaries/{summaryId}": {
+      "schema": { "$ref": "#/entities/ClosingProductSummary" },
+      "description": "Resumo imutável dos produtos vendidos salvo no momento do fechamento."
+    }
+  }
+}

@@ -1,0 +1,40 @@
+name: Gerar EXE Windows
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Instalar dependências do aplicativo
+        run: npm install
+
+      - name: Instalar Electron e Electron Builder
+        run: npm install --no-save electron electron-builder
+
+      - name: Compilar interface web (Vite)
+        run: npm run build
+
+      - name: Gerar executáveis Windows (.exe)
+        run: npx electron-builder --config electron-builder.yml --win
+
+      - name: Publicar executáveis (.exe) para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fechamento-das-Entregas-Windows-EXE
+          path: release/*.exe
+          if-no-files-found: error

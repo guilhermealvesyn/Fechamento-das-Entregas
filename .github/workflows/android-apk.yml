@@ -1,0 +1,58 @@
+name: Gerar APK Android
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Configurar Java JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Configurar Android SDK
+    uses: android-actions/setup-android@v4
+    with:
+        packages: 'platform-tools'
+        
+      - name: Instalar dependências
+        run: npm install
+
+      - name: Compilar interface web (Vite)
+        run: npm run build
+
+      - name: Preparar projeto Android (Capacitor)
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Gerar APK (Debug)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Publicar APK para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: Frente-de-Caixa-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

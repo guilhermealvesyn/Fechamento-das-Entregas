@@ -1,0 +1,284 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOwnerField(ownerId) {
+      return ownerId is string && ownerId.size() >= 1 && ownerId.size() <= 128 && ownerId == request.auth.uid && ownerId.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidCashRegister(data) {
+      return data.keys().hasAll(['ownerId', 'responsibleName', 'initialBalance', 'notes', 'status', 'openedAtFormatted', 'openedAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'responsibleName', 'initialBalance', 'notes', 'status', 'openedAtFormatted', 'openedAt', 'updatedAt', 'closedAt'])
+        && isValidOwnerField(data.ownerId)
+        && data.responsibleName is string && data.responsibleName.size() >= 2 && data.responsibleName.size() <= 100
+        && data.initialBalance is number && data.initialBalance >= 0 && data.initialBalance <= 10000000
+        && data.notes is string && data.notes.size() <= 500
+        && data.status in ['open', 'closed']
+        && data.openedAtFormatted is string && data.openedAtFormatted.size() >= 10 && data.openedAtFormatted.size() <= 25
+        && data.openedAt is timestamp
+        && data.updatedAt is timestamp
+        && (!data.keys().hasAny(['closedAt']) || data.closedAt is timestamp);
+    }
+
+    function isValidRegisterLock(data) {
+      return data.keys().hasAll(['ownerId', 'activeCashRegisterId', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'activeCashRegisterId', 'updatedAt'])
+        && isValidOwnerField(data.ownerId)
+        && isValidId(data.activeCashRegisterId)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBrand(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'createdAt', 'updatedAt'])
+        && isValidOwnerField(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'brandId', 'brandName', 'price', 'code', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'brandId', 'brandName', 'price', 'code', 'status', 'createdAt', 'updatedAt'])
+        && isValidOwnerField(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.brandId is string && data.brandId.size() <= 128 && data.brandId.matches('^[a-zA-Z0-9_\\-]*$')
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 80
+        && data.price is number && data.price > 0 && data.price <= 1000000
+        && data.code is string && data.code.size() <= 60
+        && data.status in ['active', 'inactive']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentMethod(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'code', 'sortOrder', 'active', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'code', 'sortOrder', 'active', 'createdAt'])
+        && isValidOwnerField(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 40
+        && data.name in ['Dinheiro', 'Pix', 'Débito', 'Crédito', 'Cheque', 'Faturado', 'Vale', 'Bonificação']
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 30 && data.code.matches('^[a-z_]+$')
+        && data.sortOrder is int && data.sortOrder >= 1 && data.sortOrder <= 8
+        && data.active is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSale(data) {
+      return data.keys().hasAll(['ownerId', 'cashRegisterId', 'cashRegisterResponsible', 'paymentMethodId', 'paymentMethodName', 'totalItems', 'totalAmount', 'saleDateBrasilia', 'saleTimeBrasilia', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'cashRegisterId', 'cashRegisterResponsible', 'paymentMethodId', 'paymentMethodName', 'totalItems', 'totalAmount', 'saleDateBrasilia', 'saleTimeBrasilia', 'createdAt'])
+        && isValidOwnerField(data.ownerId)
+        && isValidId(data.cashRegisterId)
+        && data.cashRegisterResponsible is string && data.cashRegisterResponsible.size() >= 2 && data.cashRegisterResponsible.size() <= 100
+        && isValidId(data.paymentMethodId)
+        && data.paymentMethodName is string && data.paymentMethodName.size() >= 1 && data.paymentMethodName.size() <= 40
+        && data.paymentMethodName in ['Dinheiro', 'Pix', 'Débito', 'Crédito', 'Cheque', 'Faturado', 'Vale', 'Bonificação']
+        && data.totalItems is int && data.totalItems >= 1 && data.totalItems <= 10000
+        && data.totalAmount is number && data.totalAmount > 0 && data.totalAmount <= 10000000
+        && data.saleDateBrasilia is string && data.saleDateBrasilia.size() == 10 && data.saleDateBrasilia.matches('^[0-9]{2}/[0-9]{2}/[0-9]{4}$')
+        && data.saleTimeBrasilia is string && data.saleTimeBrasilia.size() == 8 && data.saleTimeBrasilia.matches('^[0-9]{2}:[0-9]{2}:[0-9]{2}$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSaleItem(data, saleId) {
+      return data.keys().hasAll(['ownerId', 'saleId', 'productId', 'productName', 'brandName', 'productCode', 'unitPrice', 'quantity', 'subtotal', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'saleId', 'productId', 'productName', 'brandName', 'productCode', 'unitPrice', 'quantity', 'subtotal', 'createdAt'])
+        && isValidOwnerField(data.ownerId)
+        && data.saleId is string && data.saleId.size() <= 128 && data.saleId == saleId
+        && isValidId(data.productId)
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 80
+        && data.productCode is string && data.productCode.size() <= 60
+        && data.unitPrice is number && data.unitPrice > 0 && data.unitPrice <= 1000000
+        && data.quantity is int && data.quantity >= 1 && data.quantity <= 10000
+        && data.subtotal is number && data.subtotal > 0 && data.subtotal <= 10000000
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Caixas (Cash Registers)
+    match /cashRegisters/{cashRegisterId} {
+      allow get: if isVerifiedUser() && isValidId(cashRegisterId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(cashRegisterId)
+        && isValidCashRegister(incoming())
+        && incoming().status == 'open'
+        && incoming().openedAt == request.time
+        && incoming().updatedAt == request.time
+        && !incoming().keys().hasAny(['closedAt'])
+        && !exists(/databases/$(database)/documents/registerLocks/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/registerLocks/$(request.auth.uid)).data.activeCashRegisterId == cashRegisterId;
+      allow update: if isVerifiedUser()
+        && isValidId(cashRegisterId)
+        && isValidCashRegister(incoming())
+        && existing().ownerId == request.auth.uid
+        && existing().status == 'open'
+        && incoming().ownerId == existing().ownerId
+        && incoming().openedAt == existing().openedAt
+        && incoming().openedAtFormatted == existing().openedAtFormatted
+        && incoming().initialBalance == existing().initialBalance
+        && incoming().responsibleName == existing().responsibleName
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().status == 'closed'
+            && incoming().closedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'closedAt', 'updatedAt'])
+            && !existsAfter(/databases/$(database)/documents/registerLocks/$(request.auth.uid)))
+        );
+      allow delete: if false;
+    }
+
+    // 2. Register Locks (Enforces max 1 open register per user)
+    match /registerLocks/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidRegisterLock(incoming())
+        && incoming().updatedAt == request.time
+        && getAfter(/databases/$(database)/documents/cashRegisters/$(incoming().activeCashRegisterId)).data.ownerId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/cashRegisters/$(incoming().activeCashRegisterId)).data.status == 'open';
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // 3. Marcas (Brands)
+    match /brands/{brandId} {
+      allow get: if isVerifiedUser() && isValidId(brandId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(brandId)
+        && isValidBrand(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(brandId)
+        && isValidBrand(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']);
+      allow delete: if isVerifiedUser()
+        && isValidId(brandId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // 4. Produtos (Products)
+    match /products/{productId} {
+      allow get: if isVerifiedUser() && isValidId(productId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().brandId == '' || (
+          exists(/databases/$(database)/documents/brands/$(incoming().brandId))
+          && get(/databases/$(database)/documents/brands/$(incoming().brandId)).data.ownerId == request.auth.uid
+        ));
+      allow update: if isVerifiedUser()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (incoming().brandId == '' || (
+          exists(/databases/$(database)/documents/brands/$(incoming().brandId))
+          && get(/databases/$(database)/documents/brands/$(incoming().brandId)).data.ownerId == request.auth.uid
+        ))
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['brandId', 'brandName', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'brandId', 'brandName', 'price', 'code', 'status', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(productId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // 5. Formas de Pagamento (Payment Methods)
+    match /paymentMethods/{paymentMethodId} {
+      allow get: if isVerifiedUser() && isValidId(paymentMethodId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(paymentMethodId)
+        && isValidPaymentMethod(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // 6. Vendas (Sales - Immutable)
+    match /sales/{saleId} {
+      allow get: if isVerifiedUser() && isValidId(saleId) && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(saleId)
+        && isValidSale(incoming())
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/cashRegisters/$(incoming().cashRegisterId))
+        && get(/databases/$(database)/documents/cashRegisters/$(incoming().cashRegisterId)).data.ownerId == request.auth.uid
+        && get(/databases/$(database)/documents/cashRegisters/$(incoming().cashRegisterId)).data.status == 'open'
+        && exists(/databases/$(database)/documents/paymentMethods/$(incoming().paymentMethodId))
+        && get(/databases/$(database)/documents/paymentMethods/$(incoming().paymentMethodId)).data.ownerId == request.auth.uid
+        && get(/databases/$(database)/documents/paymentMethods/$(incoming().paymentMethodId)).data.active == true;
+      allow update, delete: if false;
+
+      // 7. Itens das Vendas (Sale Items - Immutable Subcollection)
+      match /items/{itemId} {
+        allow get: if isVerifiedUser()
+          && isValidId(saleId)
+          && isValidId(itemId)
+          && get(/databases/$(database)/documents/sales/$(saleId)).data.ownerId == request.auth.uid;
+        allow list: if isVerifiedUser()
+          && isValidId(saleId)
+          && get(/databases/$(database)/documents/sales/$(saleId)).data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(saleId)
+          && isValidId(itemId)
+          && isValidSaleItem(incoming(), saleId)
+          && incoming().createdAt == request.time
+          && getAfter(/databases/$(database)/documents/sales/$(saleId)).data.ownerId == request.auth.uid
+          && exists(/databases/$(database)/documents/products/$(incoming().productId))
+          && get(/databases/$(database)/documents/products/$(incoming().productId)).data.ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/products/$(incoming().productId)).data.status == 'active';
+        allow update, delete: if false;
+      }
+    }
+  }
+}

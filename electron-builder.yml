@@ -1,0 +1,28 @@
+appId: com.fechamentodasentregas.app
+productName: Fechamento das Entregas
+directories:
+  output: release
+files:
+  - dist/**/*
+  - electron/**/*
+  - package.json
+asar: true
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  artifactName: ${productName}-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Fechamento das Entregas
+  artifactName: Fechamento-das-Entregas-Instalador-${version}.exe
+portable:
+  artifactName: Fechamento-das-Entregas-Portatil-${version}.exe
