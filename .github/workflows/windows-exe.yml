@@ -30,11 +30,13 @@ jobs:
         run: npm run build
 
       - name: Gerar executáveis Windows (.exe)
-        run: npx electron-builder --config electron-builder.yml --win
+        run: npx electron-builder --config electron-builder.yml --win --publish never
 
       - name: Publicar executáveis (.exe) para download
         uses: actions/upload-artifact@v4
         with:
           name: Fechamento-das-Entregas-Windows-EXE
-          path: release/*.exe
+          path: |
+            release/Fechamento-das-Entregas-Instalador-*.exe
+            release/Fechamento-das-Entregas-Portatil-*.exe
           if-no-files-found: error
